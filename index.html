@@ -1333,7 +1333,7 @@
             if (item.category === "Salse & Bevande") {
                 extrasContainer.innerHTML = `<p class="text-xs text-zinc-400 italic">Nessun extra disponibile per bevande/salse.</p>`;
             } else {
-                extrasContainer.innerHTML = EXTRA_OPTIONS.map(ext => `
+                extrasContainer.innerHTML = getActiveExtraOptions().map(ext =>`
                     <label class="flex items-center justify-between p-2.5 bg-zinc-50 rounded-xl border border-zinc-200 cursor-pointer">
                         <div class="flex items-center gap-2">
                             <input type="checkbox" value="${ext.id}" onchange="updateCustomizePrice()" class="cust-extra-cb w-4 h-4 accent-amber-500 rounded">
