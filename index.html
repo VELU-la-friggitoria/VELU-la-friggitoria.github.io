@@ -967,7 +967,7 @@
             // Se c'è un server Firebase configurato, sincronizza menu e impostazioni dal cloud
             if (isCloudEnabled()) {
                 await syncFromCloud();
-            }
+           await loadCloudExtraOptions(); }
 
             // Assicura che la categoria attiva sia valida
             if (state.categories.length > 0 && !state.categories.some(c => c.id === state.activeCategory)) {
