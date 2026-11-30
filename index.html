@@ -655,7 +655,35 @@
                         </div>
                         <p class="text-[11px] text-zinc-400">L'immagine viene ottimizzata automaticamente e sincronizzata su tutti i dispositivi collegati al server.</p>
                     </div>
+<!-- Extra & Salse Personalizzazione Piatti -->
+<div class="bg-white border border-zinc-200 rounded-2xl p-4 space-y-3">
+  <div class="flex items-center justify-between">
+    <h3 class="font-bold text-sm text-zinc-900">🧂 Extra &amp; Salse Piatti</h3>
+    <span class="text-[11px] text-zinc-400">Prezzo € (0 = gratis)</span>
+  </div>
 
+  <div id="admin-extras-list" class="space-y-2">
+    <!-- Popolato via JS -->
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+    <input type="text" id="new-extra-name" placeholder="Nome extra o salsa"
+      class="sm:col-span-2 px-3 py-2 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-amber-500">
+    <input type="number" id="new-extra-price" step="0.10" min="0" placeholder="Prezzo (es. 0.50)"
+      class="px-3 py-2 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-amber-500">
+  </div>
+
+  <div class="flex flex-wrap gap-2 pt-1">
+    <button type="button" onclick="addAdminExtraRow()"
+      class="px-3 py-2 text-xs font-bold bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-xl transition">
+      + Aggiungi voce
+    </button>
+    <button type="button" onclick="saveAdminExtras()"
+      class="flex-1 px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-zinc-950 rounded-xl transition">
+      Salva Extra &amp; Salse
+    </button>
+  </div>
+</div>
                     <!-- Gestione Categorie Personalizzate -->
                     <div class="bg-white border border-zinc-200 rounded-2xl p-4 space-y-3">
                         <div class="flex items-center justify-between">
@@ -1795,7 +1823,140 @@
             document.body.style.overflow = '';
             if (kitchenPollInterval) clearInterval(kitchenPollInterval);
         }
+let activeExtraOptions = null;
 
+function getActiveExtraOptions() {
+  if (Array.isArray(activeExtraOptions) && activeExtraOptions.length > 0) {
+    return activeExtraOptions;
+  }
+  try {
+    const saved = localStorage.getItem('velu_extra_options');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        activeExtraOptions = parsed;
+        return activeExtraOptions;
+      }
+    }
+  } catch (e) {}
+  activeExtraOptions = EXTRA_OPTIONS.map(o => ({ ...o }));
+  return activeExtraOptions;
+}
+
+async function loadCloudExtraOptions() {
+  if (!isCloudEnabled()) {
+    getActiveExtraOptions();
+    return;
+  }
+  try {
+    const baseUrl = cleanFirebaseUrl(state.settings.firebaseUrl);
+    const res = await fetch(`${baseUrl}/extraOptions.json`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        activeExtraOptions = data;
+        localStorage.setItem('velu_extra_options', JSON.stringify(activeExtraOptions));
+        return;
+      }
+    }
+  } catch (e) {}
+  getActiveExtraOptions();
+}
+
+function renderAdminExtras() {
+  const container = document.getElementById('admin-extras-list');
+  if (!container) return;
+  const list = getActiveExtraOptions();
+
+  container.innerHTML = list.map((item, idx) => `
+    <div class="flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-xl p-2">
+      <input type="text" data-extra-name="${idx}" value="${item.name.replace(/"/g, '&quot;')}"
+        class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-zinc-200 rounded-lg">
+      <input type="number" step="0.10" min="0" data-extra-price="${idx}" value="${Number(item.price || 0)}"
+        class="w-20 px-2 py-1.5 text-xs bg-white border border-zinc-200 rounded-lg">
+      <button type="button" onclick="removeAdminExtraRow(${idx})"
+        class="px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg">
+        ✕
+      </button>
+    </div>
+  `).join('');
+}
+
+function collectAdminExtrasFromUI() {
+  const list = getActiveExtraOptions();
+  const updated = [];
+  list.forEach((item, idx) => {
+    const nameEl = document.querySelector(`[data-extra-name="${idx}"]`);
+    const priceEl = document.querySelector(`[data-extra-price="${idx}"]`);
+    if (!nameEl || !priceEl) return;
+    const name = nameEl.value.trim();
+    const price = parseFloat(priceEl.value);
+    if (name) {
+      updated.push({
+        id: item.id || `ext_${idx}_${Date.now()}`,
+        name,
+        price: Number.isFinite(price) && price >= 0 ? price : 0
+      });
+    }
+  });
+  return updated;
+}
+
+function addAdminExtraRow() {
+  const current = collectAdminExtrasFromUI();
+  const nameInput = document.getElementById('new-extra-name');
+  const priceInput = document.getElementById('new-extra-price');
+  const name = (nameInput ? nameInput.value : '').trim();
+  const price = parseFloat(priceInput ? priceInput.value : '0');
+
+  if (!name) {
+    if (typeof showToast === 'function') showToast('Inserisci il nome della voce', 'error');
+    return;
+  }
+
+  current.push({
+    id: `ext_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    price: Number.isFinite(price) && price >= 0 ? price : 0
+  });
+
+  activeExtraOptions = current;
+  if (nameInput) nameInput.value = '';
+  if (priceInput) priceInput.value = '';
+  renderAdminExtras();
+}
+
+function removeAdminExtraRow(idx) {
+  const current = collectAdminExtrasFromUI();
+  current.splice(idx, 1);
+  activeExtraOptions = current;
+  renderAdminExtras();
+}
+
+async function saveAdminExtras() {
+  const updated = collectAdminExtrasFromUI();
+  activeExtraOptions = updated;
+  localStorage.setItem('velu_extra_options', JSON.stringify(updated));
+
+  if (isCloudEnabled()) {
+    try {
+      const baseUrl = cleanFirebaseUrl(state.settings.firebaseUrl);
+      const res = await fetch(`${baseUrl}/extraOptions.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated)
+      });
+      if (!res.ok) throw new Error('Errore salvataggio cloud');
+      if (typeof showToast === 'function') showToast('Extra & Salse salvati su Firebase!', 'success');
+    } catch (e) {
+      if (typeof showToast === 'function') showToast('Salvato in locale (errore cloud)', 'error');
+    }
+  } else {
+    if (typeof showToast === 'function') showToast('Extra & Salse salvati in locale', 'success');
+  }
+
+  renderAdminExtras();
+}
         function switchAdminTab(tabName) {
             ['orders', 'menu', 'server'].forEach(t => {
                 document.getElementById(`admin-tab-${t}`).classList.add('hidden');
