@@ -1369,7 +1369,7 @@
             let extraSum = 0;
 
             document.querySelectorAll('.cust-extra-cb:checked').forEach(cb => {
-                const ext = EXTRA_OPTIONS.find(e => e.id === cb.value);
+                const ext = const ext = getActiveExtraOptions().find(e => e.id === cb.value);
                 if (ext) {
                     selectedExtras.push(ext.name);
                     extraSum += ext.price;
