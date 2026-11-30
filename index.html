@@ -139,6 +139,29 @@
     transform: none !important;
   }
 }
+        @media (max-width: 640px) {
+  #bottom-cart-bar {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    transform: none !important;
+  }
+
+  #bottom-cart-bar button,
+  #bottom-cart-bar > button > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  #customize-modal > div:last-child {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    transform: none !important;
+  }
+}
     </style>
 </head>
 <body class="min-h-screen flex flex-col max-w-md mx-auto bg-amber-50/70 shadow-2xl relative pb-28">
