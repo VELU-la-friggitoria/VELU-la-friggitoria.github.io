@@ -1357,7 +1357,7 @@
             if (!customizingItem) return;
             let total = customizingItem.price;
             document.querySelectorAll('.cust-extra-cb:checked').forEach(cb => {
-                const ext = const ext = getActiveExtraOptions().find(e => e.id === cb.value);;
+               const ext = getActiveExtraOptions().find(e => e.id === cb.value);
                 if (ext) total += ext.price;
             });
             document.getElementById('cust-total-btn-price').textContent = formatEuro(total);
